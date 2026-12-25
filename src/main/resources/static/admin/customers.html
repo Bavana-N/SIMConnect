@@ -1,0 +1,162 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SIMConnect Customer Management</title>
+
+    <style>
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            padding: 25px;
+            font-family: Arial, sans-serif;
+            background: #f3f5fb;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: auto;
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+        }
+
+        h2 { color: #243b80; }
+
+        button {
+            background: #243b80;
+            color: white;
+            border: 0;
+            border-radius: 6px;
+            padding: 10px 16px;
+            cursor: pointer;
+            margin: 5px;
+        }
+
+        .table-wrap {
+            overflow-x: auto;
+            margin-top: 20px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 1100px;
+        }
+
+        th, td {
+            padding: 12px;
+            border-bottom: 1px solid #ddd;
+            text-align: left;
+        }
+
+        th {
+            background: #243b80;
+            color: white;
+        }
+
+        #message { margin-top: 15px; }
+    </style>
+</head>
+
+<body>
+<div class="container">
+
+    <h2>Customer Management</h2>
+
+    <button onclick="location.href='/admin/dashboard.html'">
+        Back to Dashboard
+    </button>
+
+    <button onclick="location.href='/admin/add-customer.html'">
+        Add New Customer
+    </button>
+
+    <div id="message">Loading customers...</div>
+
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>First Name</th>
+                    <th>Last Name</th>
+                    <th>Email</th>
+                    <th>Date of Birth</th>
+                    <th>SIM ID</th>
+                    <th>SIM Number</th>
+                    <th>Service Number</th>
+                    <th>SIM Status</th>
+                    <th>State</th>
+                    <th>ID Type</th>
+                </tr>
+            </thead>
+
+            <tbody id="customerTable"></tbody>
+        </table>
+    </div>
+
+</div>
+
+<script>
+async function loadCustomers() {
+    const message = document.getElementById('message');
+    const table = document.getElementById('customerTable');
+
+    try {
+        const response = await fetch('/api/customers', {
+            credentials: 'same-origin'
+        });
+
+        if (!response.ok) {
+            throw new Error(
+                'Unable to load customers. Please login again.'
+            );
+        }
+
+        const customers = await response.json();
+        table.replaceChildren();
+
+        if (customers.length === 0) {
+            message.textContent = 'No customers found.';
+            return;
+        }
+
+        customers.forEach(customer => {
+            const row = document.createElement('tr');
+
+            [
+                customer.firstName,
+                customer.lastName,
+                customer.emailAddress,
+                customer.dateOfBirth,
+                customer.simId,
+                customer.simNumber,
+                customer.serviceNumber,
+                customer.simStatus,
+                customer.state,
+                customer.idType
+            ].forEach(value => {
+                const cell = document.createElement('td');
+                cell.textContent = value ?? '-';
+                row.appendChild(cell);
+            });
+
+            table.appendChild(row);
+        });
+
+        message.textContent =
+            'Total Customers: ' + customers.length;
+
+    } catch (error) {
+        message.textContent = error.message;
+    }
+}
+
+loadCustomers();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Add Customer - SIMConnect</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f3f5fb;
+            padding: 25px;
+        }
+
+        .container {
+            max-width: 650px;
+            margin: auto;
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+        }
+
+        h2 {
+            color: #243b80;
+        }
+
+        label {
+            display: block;
+            margin-top: 14px;
+        }
+
+        input,
+        select {
+            width: 100%;
+            padding: 10px;
+            margin-top: 6px;
+            box-sizing: border-box;
+        }
+
+        button {
+            margin-top: 20px;
+            padding: 11px 16px;
+            background: #243b80;
+            color: white;
+            border: 0;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        #message {
+            margin-top: 15px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+
+        <h2>Add New Customer</h2>
+
+        <form id="customerForm">
+
+            <label>Unique ID Number (Test ID only)</label>
+            <input name="uniqueIdNumber" required>
+
+            <label>First Name</label>
+            <input name="firstName" required>
+
+            <label>Last Name</label>
+            <input name="lastName" required>
+
+            <label>Email Address</label>
+            <input name="emailAddress" type="email" required>
+
+            <label>Date of Birth</label>
+            <input name="dateOfBirth" type="date" required>
+
+            <label>ID Type</label>
+            <input name="idType" required>
+
+            <label>State</label>
+            <input name="state" required>
+
+            <label>Select Available SIM</label>
+            <select name="simId" id="simSelect" required>
+                <option value="">Loading available SIMs...</option>
+            </select>
+
+            <button type="submit">Save Customer</button>
+
+            <button type="button" onclick="location.href='/admin/customers.html'">
+                Back
+            </button>
+
+        </form>
+
+        <p id="message"></p>
+    </div>
+
+    <script>
+        const simSelect = document.getElementById('simSelect');
+        const message = document.getElementById('message');
+
+        async function loadAvailableSims() {
+
+            try {
+                const response = await fetch('/api/sims', {
+                    credentials: 'same-origin'
+                });
+
+                if (!response.ok) {
+                    throw new Error('Unable to load SIM records. Please login.');
+                }
+
+                const sims = await response.json();
+
+                simSelect.replaceChildren();
+
+                const defaultOption = document.createElement('option');
+                defaultOption.value = '';
+                defaultOption.textContent = 'Select a SIM';
+                simSelect.appendChild(defaultOption);
+
+                const availableSims = sims.filter(sim =>
+                    sim.customerName === 'Not Assigned' &&
+                    String(sim.simStatus).toLowerCase() !== 'active'
+                );
+
+                availableSims.forEach(sim => {
+                    const option = document.createElement('option');
+                    option.value = sim.simId;
+                    option.textContent =
+                        sim.simNumber + ' (Service: ' +
+                        sim.serviceNumber + ')';
+
+                    simSelect.appendChild(option);
+                });
+
+                if (availableSims.length === 0) {
+                    simSelect.disabled = true;
+                    message.textContent = 'No available SIMs found.';
+                }
+
+            } catch (error) {
+                simSelect.disabled = true;
+                message.textContent = error.message;
+            }
+        }
+
+        document.getElementById('customerForm').addEventListener(
+            'submit', async function (event) {
+
+                event.preventDefault();
+
+                const form = event.target;
+                const data = Object.fromEntries(
+                    new FormData(form).entries()
+                );
+
+                data.simId = Number(data.simId);
+
+                try {
+                    const csrfResponse = await fetch('/api/csrf');
+
+                    if (!csrfResponse.ok) {
+                        throw new Error('Security token unavailable');
+                    }
+
+                    const csrf = await csrfResponse.json();
+
+                    const response = await fetch('/api/customers', {
+                        method: 'POST',
+                        credentials: 'same-origin',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            [csrf.headerName]: csrf.token
+                        },
+                        body: JSON.stringify(data)
+                    });
+
+                    const result = await response.json();
+
+                    if (!response.ok) {
+                        throw new Error(
+                            result.message || 'Unable to save customer'
+                        );
+                    }
+
+                    message.textContent =
+                        'Customer saved successfully!';
+
+                    form.reset();
+                    await loadAvailableSims();
+
+                } catch (error) {
+                    message.textContent = error.message;
+                }
+            }
+        );
+
+        loadAvailableSims();
+    </script>
+
+</body>
+
+</html>

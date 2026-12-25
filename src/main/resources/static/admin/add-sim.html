@@ -1,0 +1,143 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Add New SIM - SIMConnect</title>
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f3f5fb;
+        }
+        header {
+            background: #243b80;
+            color: white;
+            padding: 18px 25px;
+        }
+        main {
+            max-width: 500px;
+            margin: 35px auto;
+            background: white;
+            padding: 28px;
+            border-radius: 12px;
+            box-shadow: 0 3px 15px #0001;
+        }
+        label {
+            display: block;
+            margin-top: 15px;
+            font-weight: bold;
+        }
+        input {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 12px;
+            margin-top: 7px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+        }
+        button {
+            margin-top: 20px;
+            padding: 12px 18px;
+            background: #243b80;
+            color: white;
+            border: 0;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+        #message { margin-top: 15px; }
+        a { color: white; }
+    </style>
+</head>
+<body>
+    <header>
+        <h2>SIMConnect Admin</h2>
+        <a href="/admin/dashboard.html">Back to Dashboard</a>
+    </header>
+
+    <main>
+        <h2>Add New SIM</h2>
+
+        <form id="simForm">
+            <label>Service Number</label>
+            <input type="text" id="serviceNumber"
+                   maxlength="10" required>
+
+            <label>SIM Number</label>
+            <input type="text" id="simNumber"
+                   maxlength="13" required>
+
+            <button type="submit">Add SIM</button>
+        </form>
+
+        <p id="message"></p>
+    </main>
+
+    <script>
+        document.getElementById('simForm').addEventListener('submit',
+            async function(event) {
+                event.preventDefault();
+
+                const serviceNumber =
+                    document.getElementById('serviceNumber').value.trim();
+
+                const simNumber =
+                    document.getElementById('simNumber').value.trim();
+
+                const message = document.getElementById('message');
+
+                if (!/^\d{10}$/.test(serviceNumber)) {
+                    message.textContent =
+                        'Service Number must contain 10 digits.';
+                    return;
+                }
+
+                if (!/^\d{13}$/.test(simNumber)) {
+                    message.textContent =
+                        'SIM Number must contain 13 digits.';
+                    return;
+                }
+
+                try {
+                    const csrfResponse = await fetch('/api/csrf');
+
+                    if (!csrfResponse.ok) {
+                        throw new Error('Unable to get security token.');
+                    }
+
+                    const csrf = await csrfResponse.json();
+
+                    const response = await fetch('/api/sims', {
+                        method: 'POST',
+                        credentials: 'same-origin',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            [csrf.headerName]: csrf.token
+                        },
+                        body: JSON.stringify({
+                            serviceNumber: serviceNumber,
+                            simNumber: simNumber,
+                            simStatus: 'inactive'
+                        })
+                    });
+
+                    const result = await response.text();
+
+                    if (!response.ok) {
+                        throw new Error(result || 'Unable to add SIM');
+                    }
+
+                    message.style.color = 'green';
+                    message.textContent = 'SIM added successfully!';
+                    document.getElementById('simForm').reset();
+
+                } catch (error) {
+                    message.style.color = 'red';
+                    message.textContent = error.message;
+                }
+            }
+        );
+    </script>
+</body>
+</html>

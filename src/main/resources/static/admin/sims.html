@@ -1,0 +1,145 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage SIMs - SIMConnect</title>
+
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f3f5fb;
+        }
+
+        header {
+            background: #243b80;
+            color: white;
+            padding: 18px 25px;
+        }
+
+        header a { color: white; }
+
+        main {
+            max-width: 1200px;
+            margin: 30px auto;
+            padding: 20px;
+            background: white;
+            border-radius: 12px;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+            min-width: 850px;
+        }
+
+        th, td {
+            padding: 13px;
+            border-bottom: 1px solid #ddd;
+            text-align: left;
+        }
+
+        th {
+            background: #eef2ff;
+        }
+
+        .status { font-weight: bold; }
+
+        #message { margin-top: 15px; }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h2>SIMConnect Admin</h2>
+    <a href="/admin/dashboard.html">Back to Dashboard</a>
+</header>
+
+<main>
+
+    <h2>All SIM Records</h2>
+
+    <p id="message">Loading SIM records...</p>
+
+    <table>
+        <thead>
+            <tr>
+                <th>SIM ID</th>
+                <th>SIM Number</th>
+                <th>Service Number</th>
+                <th>Customer Name</th>
+                <th>Status</th>
+            </tr>
+        </thead>
+
+        <tbody id="simTable"></tbody>
+    </table>
+
+</main>
+
+<script>
+async function loadSims() {
+
+    const message = document.getElementById('message');
+    const table = document.getElementById('simTable');
+
+    try {
+
+        const response = await fetch('/api/sims', {
+            credentials: 'same-origin'
+        });
+
+        if (!response.ok) {
+            throw new Error('Unable to load SIM records. Please login.');
+        }
+
+        const sims = await response.json();
+
+        table.replaceChildren();
+
+        if (sims.length === 0) {
+            message.textContent = 'No SIM records found.';
+            return;
+        }
+
+        sims.forEach(sim => {
+
+            const row = document.createElement('tr');
+
+            [
+                sim.simId,
+                sim.simNumber,
+                sim.serviceNumber,
+                sim.customerName,
+                sim.simStatus
+            ].forEach(value => {
+
+                const cell = document.createElement('td');
+                cell.textContent = value ?? '-';
+                row.appendChild(cell);
+
+            });
+
+            table.appendChild(row);
+
+        });
+
+        message.textContent = 'Total SIMs: ' + sims.length;
+
+    } catch (error) {
+
+        message.textContent = error.message;
+
+    }
+}
+
+loadSims();
+</script>
+
+</body>
+</html>

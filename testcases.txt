@@ -1,0 +1,199 @@
+Sure bro! 😊 நம்ம SIMConnect website-க்கு Chrome browser-ல் நேரடியாக API test பண்ணக்கூடிய URLs, methods, request body எல்லாம் கொடுக்கிறேன்.
+
+**முதலில் ஒரு முக்கியமான விஷயம்:** Chrome address bar-ல் `GET` API மட்டும் நேரடியாக test செய்ய முடியும். `POST` மற்றும் `PUT` APIs-க்கு Chrome DevTools Console பயன்படுத்தலாம்.
+
+Base URL:
+
+```plaintext
+http://localhost:8081
+```
+
+## **1. Admin Login Test**
+
+| Test | API / URL                             | Expected                   |
+| ---- | ------------------------------------- | -------------------------- |
+| TC01 | `/admin/login.html`                   | Login page opens           |
+| TC02 | `/admin/dashboard.html` without login | Login page / access denied |
+| TC03 | Login with correct credentials        | Dashboard opens            |
+| TC04 | Login with wrong password             | Login rejected             |
+
+## **2. SIM Management API Tests**
+
+
+
+GET
+
+**TC05 – View All SIMs**
+
+
+
+Chrome address bar:
+
+```plaintext
+http://localhost:8081/api/sims
+```
+
+Expected:
+
+- All SIM records display.
+- Each SIM has SIM ID, SIM Number, Service Number and Status.
+- Customer Name shows `Not Assigned` if no customer is linked.
+
+
+
+POST
+
+**TC06 – Add New SIM**
+
+
+
+API:
+
+```plaintext
+POST http://localhost:8081/api/sims
+```
+
+Request body format (field names depend on your `CreateSimRequest`):
+
+```json
+{
+  "simNumber": "9876543210",
+  "serviceNumber": "SRV90001"
+}
+```
+
+Expected: SIM created successfully.
+
+TC07 – Duplicate SIM
+
+Use the same SIM Number and Service Number again.
+
+Expected: Duplicate SIM should be rejected.
+
+TC08 – Empty SIM fields
+
+Send empty values.
+
+Expected: Validation error.
+
+## **3. Customer Management API Tests**
+
+
+
+GET
+
+**TC09 – View All Customers**
+
+
+
+```plaintext
+http://localhost:8081/api/customers
+```
+
+Expected:
+
+- All customer records display.
+- Assigned SIM details appear.
+
+
+
+POST
+
+**TC10 – Add Customer**
+
+
+
+```plaintext
+POST http://localhost:8081/api/customers
+```
+
+Example request body:
+
+```json
+{
+  "uniqueIdNumber": "TESTID1001",
+  "firstName": "Arun",
+  "lastName": "Kumar",
+  "emailAddress": "arun.test@example.com",
+  "dateOfBirth": "1998-05-15",
+  "idType": "TEST",
+  "state": "Tamil Nadu",
+  "simId": 1
+}
+```
+
+Expected:
+
+- Customer saved.
+- SIM linked to customer.
+- SIM should not become Active.
+
+*Use only dummy test data. Replace `simId` with an existing available SIM ID.*
+
+TC11 – Duplicate customer identity number
+
+Send the same `uniqueIdNumber` again.
+
+Expected: Error.
+
+TC12 – Assign same SIM to another customer
+
+Use an already assigned `simId`.
+
+Expected: Assignment rejected.
+
+## **4. SIM Activation API Tests**
+
+These are the public activation APIs in our current controller.
+
+| Test | API                                  | Method |
+| ---- | ------------------------------------ | ------ |
+| TC13 | `/api/sims/validate`                 | POST   |
+| TC14 | `/api/customers/basic-validation`    | POST   |
+| TC15 | `/api/customers/personal-validation` | POST   |
+| TC16 | `/api/customers/address`             | PUT    |
+| TC17 | `/api/customers/id-validation`       | POST   |
+
+Expected:
+
+- Invalid SIM details → rejected.
+- Incorrect customer details → rejected.
+- Mismatched personal details → rejected.
+- Incorrect identity proof → rejected.
+- All verification successful → SIM status becomes `active`.
+
+The exact JSON request fields for these five APIs depend on the DTO classes in your project, so I don't want to give you incorrect request bodies.
+
+## **5. How to test POST APIs in Chrome**
+
+1. Open Chrome.
+2. Visit `http://localhost:8081`.
+3. Press `F12`.
+4. Select **Console**.
+5. Paste the following sample GET test:
+
+```javascript
+fetch("http://localhost:8081/api/sims")
+  .then(response => response.json())
+  .then(data => console.table(data))
+  .catch(error => console.error(error));
+```
+
+For POST requests, you can use `fetch()` in Console with a JSON body. Admin APIs also require login session and CSRF token, so don't test them as unauthenticated requests.
+
+## **Let's do it step by step**
+
+First, let's check whether your SIM API is working.
+
+Open this URL in Chrome:
+
+[**http://localhost:8081/api/sims**](http://localhost:8081/api/sims?utm_source=chatgpt.com)
+
+**What do you see?**
+
+- SIM records in JSON format
+- Login page
+- 401 / 403 error
+- Error page
+
+Tell me which one appears. Then I'll guide you through the next API test.

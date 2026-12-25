@@ -1,0 +1,122 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SIMConnect Admin Dashboard</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; font-family: Arial, sans-serif; background: #f3f5fb; }
+        header {
+            background: #243b80; color: white; padding: 18px 25px;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        main { padding: 25px; }
+        .cards {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+            gap: 18px;
+        }
+        .card {
+            background: white; padding: 24px; border-radius: 12px;
+            box-shadow: 0 3px 12px #0001;
+        }
+        .card h3 { color: #555; margin-top: 0; }
+        .number { font-size: 32px; font-weight: bold; color: #243b80; }
+        button {
+            background: #243b80; color: white; border: 0;
+            border-radius: 6px; padding: 10px 16px; cursor: pointer;
+        }
+        .actions { margin-top: 25px; }
+        .actions button { margin: 5px; }
+    </style>
+</head>
+<body>
+    <header>
+        <h2>SIMConnect Admin</h2>
+        <form id="logoutForm" action="/admin/logout" method="post">
+            <input type="hidden" name="_csrf" id="csrfToken">
+            <button type="submit">Logout</button>
+        </form>
+    </header>
+
+    <main>
+        <h2>Dashboard</h2>
+        <section class="cards">
+            <div class="card">
+                <h3>Total SIMs</h3>
+                <div class="number" id="total">--</div>
+            </div>
+            <div class="card">
+                <h3>Active SIMs</h3>
+                <div class="number" id="active">--</div>
+            </div>
+            <div class="card">
+                <h3>Available SIMs</h3>
+                <div class="number" id="available">--</div>
+            </div>
+        </section>
+
+        <section class="actions">
+            <h3>SIM Management</h3>
+            <button onclick="location.href='/admin/add-sim.html'">
+                Add New SIM
+            </button>
+            <button onclick="location.href='/admin/sims.html'">
+                View All SIMs
+            </button>
+        </section>
+                <section class="actions">
+            <h3>Customer Management</h3>
+
+            <button onclick="location.href='/admin/customers.html'">
+                Add Customer
+            </button>
+
+            <button onclick="location.href='/admin/customers.html'">
+                View All Customers
+            </button>
+        </section>
+    </main>
+
+    <script>
+        async function setupLogout() {
+            const response = await fetch('/api/csrf');
+            if (!response.ok) throw new Error('Security token unavailable');
+
+            const csrf = await response.json();
+            document.getElementById('csrfToken').value = csrf.token;
+        }
+
+        async function loadDashboard() {
+            try {
+                const response = await fetch('/api/sims', {
+                    credentials: 'same-origin'
+                });
+
+                if (!response.ok) {
+                    throw new Error('Unable to load SIMs. Please login again.');
+                }
+
+                const sims = await response.json();
+
+                const active = sims.filter(sim =>
+                    String(sim.simStatus).toLowerCase() === 'active'
+                ).length;
+
+                document.getElementById('total').textContent = sims.length;
+                document.getElementById('active').textContent = active;
+                document.getElementById('available').textContent =
+                    sims.length - active;
+
+            } catch (error) {
+                document.getElementById('total').textContent = 'Error';
+                console.error(error);
+            }
+        }
+
+        setupLogout().catch(console.error);
+        loadDashboard();
+    </script>
+</body>
+</html>
