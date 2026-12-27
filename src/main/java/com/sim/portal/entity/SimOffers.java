@@ -1,7 +1,7 @@
 package com.sim.portal.entity;
 
 import jakarta.persistence.*;
-import java.time.LocalDate;
+
 
 @Entity
 @Table(name = "SimOffers")

@@ -38,6 +38,7 @@ public class CustomerController {
         this.simDetailsRepository = simDetailsRepository;
     }
 
+    // STEP 1: Validate basic customer details
     @PostMapping("/basic-validation")
     public ResponseEntity<MessageResponse> validateBasic(
             @Valid @RequestBody BasicDetailsRequest request,
@@ -75,6 +76,7 @@ public class CustomerController {
         return ResponseEntity.ok(result);
     }
 
+    // STEP 2: Validate personal details
     @PostMapping("/personal-validation")
     public ResponseEntity<MessageResponse> validatePersonal(
             @Valid @RequestBody PersonalDetailsRequest request,
@@ -94,10 +96,12 @@ public class CustomerController {
                     HttpStatus.BAD_REQUEST);
         }
 
-        return ResponseEntity.ok(new MessageResponse(
-                "Customer personal details validated successfully"));
+        return ResponseEntity.ok(
+                new MessageResponse(
+                        "Customer personal details validated successfully"));
     }
 
+    // STEP 3: Save customer address
     @PutMapping("/address")
     public ResponseEntity<CustomerAddress> updateAddress(
             @Valid @RequestBody AddressRequest request,
@@ -105,17 +109,20 @@ public class CustomerController {
 
         Customer customer = currentCustomer(session);
 
-        if (!customer.getUniqueIdNumber().equals(
-                request.uniqueIdNumber().trim())) {
-            throw new SimPortalException(
-                    "Identity number does not match the validated customer",
-                    HttpStatus.BAD_REQUEST);
-        }
+        AddressRequest updatedRequest = new AddressRequest(
+                request.addressId(),
+                customer.getUniqueIdNumber(),
+                request.address(),
+                request.city(),
+                request.pincode(),
+                request.state()
+        );
 
         return ResponseEntity.ok(
-                customerService.saveOrUpdateAddress(request));
+                customerService.saveOrUpdateAddress(updatedRequest));
     }
 
+    // STEP 4: Validate ID proof and activate SIM
     @PostMapping("/id-validation")
     public ResponseEntity<MessageResponse> validateIdProof(
             @Valid @RequestBody IdProofRequest request,
@@ -125,6 +132,7 @@ public class CustomerController {
 
         if (!customer.getUniqueIdNumber().equals(
                 request.uniqueIdNumber().trim())) {
+
             throw new SimPortalException(
                     "Identity number does not match the validated customer",
                     HttpStatus.BAD_REQUEST);
@@ -139,6 +147,7 @@ public class CustomerController {
         return ResponseEntity.ok(result);
     }
 
+    // Create customer
     @PostMapping
     public ResponseEntity<Customer> createCustomer(
             @Valid @RequestBody Customer customer) {
@@ -147,16 +156,18 @@ public class CustomerController {
                 .body(customerService.createCustomer(customer));
     }
 
+    // Get all customers
     @GetMapping
     public ResponseEntity<List<CustomerSimResponse>> getAllCustomers() {
 
         List<CustomerSimResponse> customers = customerRepository.findAll()
                 .stream()
                 .map(customer -> {
+
                     SimDetails sim = customer.getSimId() == null
                             ? null
-                            : simDetailsRepository.findById(customer.getSimId())
-                                    .orElse(null);
+                            : simDetailsRepository.findById(
+                                    customer.getSimId()).orElse(null);
 
                     return new CustomerSimResponse(
                             customer.getFirstName(),
@@ -176,6 +187,7 @@ public class CustomerController {
         return ResponseEntity.ok(customers);
     }
 
+    // Get currently verified customer from session
     private Customer currentCustomer(HttpSession session) {
 
         Object customerId =
