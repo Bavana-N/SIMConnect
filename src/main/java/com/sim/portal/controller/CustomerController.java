@@ -1,4 +1,3 @@
-
 package com.sim.portal.controller;
 
 import com.sim.portal.entity.Customer;
@@ -156,7 +155,7 @@ public class CustomerController {
                 .body(customerService.createCustomer(customer));
     }
 
-    // Get all customers
+    // Get all customers with address details
     @GetMapping
     public ResponseEntity<List<CustomerSimResponse>> getAllCustomers() {
 
@@ -169,7 +168,11 @@ public class CustomerController {
                             : simDetailsRepository.findById(
                                     customer.getSimId()).orElse(null);
 
+                    CustomerAddress address =
+                            customer.getCustomerAddress();
+
                     return new CustomerSimResponse(
+                            customer.getUniqueIdNumber(),
                             customer.getFirstName(),
                             customer.getLastName(),
                             customer.getEmailAddress(),
@@ -179,7 +182,11 @@ public class CustomerController {
                             sim == null ? null : sim.getServiceNumber(),
                             sim == null ? null : sim.getSimStatus(),
                             customer.getState(),
-                            customer.getIdType()
+                            customer.getIdType(),
+                            address == null ? null : address.getAddress(),
+                            address == null ? null : address.getCity(),
+                            address == null ? null : address.getPincode(),
+                            address == null ? null : address.getState()
                     );
                 })
                 .toList();

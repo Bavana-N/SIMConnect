@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -7,7 +6,9 @@
     <title>SIMConnect Customer Management</title>
 
     <style>
-        * { box-sizing: border-box; }
+        * {
+            box-sizing: border-box;
+        }
 
         body {
             margin: 0;
@@ -17,14 +18,16 @@
         }
 
         .container {
-            max-width: 1400px;
+            max-width: 1600px;
             margin: auto;
             background: white;
             padding: 25px;
             border-radius: 12px;
         }
 
-        h2 { color: #243b80; }
+        h2 {
+            color: #243b80;
+        }
 
         button {
             background: #243b80;
@@ -36,6 +39,10 @@
             margin: 5px;
         }
 
+        button:hover {
+            background: #17295f;
+        }
+
         .table-wrap {
             overflow-x: auto;
             margin-top: 20px;
@@ -44,13 +51,14 @@
         table {
             width: 100%;
             border-collapse: collapse;
-            min-width: 1100px;
+            min-width: 1600px;
         }
 
         th, td {
             padding: 12px;
             border-bottom: 1px solid #ddd;
             text-align: left;
+            white-space: nowrap;
         }
 
         th {
@@ -58,11 +66,26 @@
             color: white;
         }
 
-        #message { margin-top: 15px; }
+        tbody tr:hover {
+            background: #f5f7ff;
+        }
+
+        #message {
+            margin-top: 15px;
+            color: #243b80;
+            font-weight: 600;
+        }
+
+        .empty {
+            text-align: center;
+            padding: 20px;
+            color: #777;
+        }
     </style>
 </head>
 
 <body>
+
 <div class="container">
 
     <h2>Customer Management</h2>
@@ -75,12 +98,18 @@
         Add New Customer
     </button>
 
+    <button onclick="loadCustomers()">
+        Refresh Customers
+    </button>
+
     <div id="message">Loading customers...</div>
 
     <div class="table-wrap">
+
         <table>
             <thead>
                 <tr>
+                    <th>Demo Identity Number</th>
                     <th>First Name</th>
                     <th>Last Name</th>
                     <th>Email</th>
@@ -89,45 +118,69 @@
                     <th>SIM Number</th>
                     <th>Service Number</th>
                     <th>SIM Status</th>
-                    <th>State</th>
                     <th>ID Type</th>
+                    <th>Address</th>
+                    <th>City</th>
+                    <th>PIN Code</th>
+                    <th>Customer State</th>
+                    <th>Address State</th>
                 </tr>
             </thead>
 
             <tbody id="customerTable"></tbody>
         </table>
+
     </div>
 
 </div>
 
 <script>
 async function loadCustomers() {
-    const message = document.getElementById('message');
-    const table = document.getElementById('customerTable');
+
+    const message = document.getElementById("message");
+    const table = document.getElementById("customerTable");
+
+    message.textContent = "Loading customers...";
+    table.replaceChildren();
 
     try {
-        const response = await fetch('/api/customers', {
-            credentials: 'same-origin'
+
+        const response = await fetch("/api/customers", {
+            method: "GET",
+            credentials: "same-origin"
         });
 
         if (!response.ok) {
             throw new Error(
-                'Unable to load customers. Please login again.'
+                "Unable to load customers. Please login again."
             );
         }
 
         const customers = await response.json();
-        table.replaceChildren();
 
-        if (customers.length === 0) {
-            message.textContent = 'No customers found.';
+        if (!Array.isArray(customers) || customers.length === 0) {
+
+            message.textContent = "No customers found.";
+
+            const row = document.createElement("tr");
+            const cell = document.createElement("td");
+
+            cell.colSpan = 15;
+            cell.className = "empty";
+            cell.textContent = "No customer records available.";
+
+            row.appendChild(cell);
+            table.appendChild(row);
+
             return;
         }
 
         customers.forEach(customer => {
-            const row = document.createElement('tr');
 
-            [
+            const row = document.createElement("tr");
+
+            const values = [
+                customer.uniqueIdNumber,
                 customer.firstName,
                 customer.lastName,
                 customer.emailAddress,
@@ -136,11 +189,23 @@ async function loadCustomers() {
                 customer.simNumber,
                 customer.serviceNumber,
                 customer.simStatus,
+                customer.idType,
+                customer.address,
+                customer.city,
+                customer.pincode,
                 customer.state,
-                customer.idType
-            ].forEach(value => {
-                const cell = document.createElement('td');
-                cell.textContent = value ?? '-';
+                customer.addressState
+            ];
+
+            values.forEach(value => {
+
+                const cell = document.createElement("td");
+
+                cell.textContent =
+                    value !== null && value !== undefined && value !== ""
+                        ? value
+                        : "-";
+
                 row.appendChild(cell);
             });
 
@@ -148,10 +213,13 @@ async function loadCustomers() {
         });
 
         message.textContent =
-            'Total Customers: ' + customers.length;
+            "Total Customers: " + customers.length;
 
     } catch (error) {
-        message.textContent = error.message;
+
+        message.textContent =
+            error.message || "Something went wrong while loading customers.";
+
     }
 }
 
