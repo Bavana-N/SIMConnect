@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -6,9 +7,7 @@
     <title>SIMConnect Customer Management</title>
 
     <style>
-        * {
-            box-sizing: border-box;
-        }
+        * { box-sizing: border-box; }
 
         body {
             margin: 0;
@@ -25,9 +24,7 @@
             border-radius: 12px;
         }
 
-        h2 {
-            color: #243b80;
-        }
+        h2 { color: #243b80; }
 
         button {
             background: #243b80;
@@ -39,9 +36,13 @@
             margin: 5px;
         }
 
-        button:hover {
-            background: #17295f;
-        }
+        button:hover { background: #17295f; }
+
+        .edit-btn { background: #16834a; }
+        .edit-btn:hover { background: #106638; }
+
+        .delete-btn { background: #d93636; }
+        .delete-btn:hover { background: #a91f1f; }
 
         .table-wrap {
             overflow-x: auto;
@@ -51,7 +52,7 @@
         table {
             width: 100%;
             border-collapse: collapse;
-            min-width: 1600px;
+            min-width: 1750px;
         }
 
         th, td {
@@ -66,9 +67,7 @@
             color: white;
         }
 
-        tbody tr:hover {
-            background: #f5f7ff;
-        }
+        tbody tr:hover { background: #f5f7ff; }
 
         #message {
             margin-top: 15px;
@@ -80,6 +79,70 @@
             text-align: center;
             padding: 20px;
             color: #777;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,.55);
+            z-index: 1000;
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .modal-content {
+            background: white;
+            max-width: 750px;
+            margin: 30px auto;
+            padding: 25px;
+            border-radius: 12px;
+        }
+
+        .modal-content h2 { margin-top: 0; }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .form-group label {
+            font-weight: 600;
+            color: #333;
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 11px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+
+        .form-actions {
+            margin-top: 20px;
+            display: flex;
+            justify-content: flex-end;
+            flex-wrap: wrap;
+        }
+
+        #editMessage {
+            margin-top: 12px;
+            font-weight: 600;
+        }
+
+        @media(max-width: 600px) {
+            body { padding: 10px; }
+            .container { padding: 15px; }
+            .form-grid { grid-template-columns: 1fr; }
         }
     </style>
 </head>
@@ -105,7 +168,6 @@
     <div id="message">Loading customers...</div>
 
     <div class="table-wrap">
-
         <table>
             <thead>
                 <tr>
@@ -124,19 +186,148 @@
                     <th>PIN Code</th>
                     <th>Customer State</th>
                     <th>Address State</th>
+                    <th>Actions</th>
                 </tr>
             </thead>
-
             <tbody id="customerTable"></tbody>
         </table>
-
     </div>
+</div>
 
+<!-- EDIT CUSTOMER MODAL -->
+<div class="modal" id="editModal">
+    <div class="modal-content">
+
+        <h2>Edit Customer</h2>
+
+        <form id="editForm">
+            <div class="form-grid">
+
+                <div class="form-group">
+                    <label>Demo Identity Number</label>
+                    <input id="editUniqueId" readonly>
+                </div>
+
+                <div class="form-group">
+                    <label>SIM ID</label>
+                    <input id="editSimId" type="number" required>
+                </div>
+
+                <div class="form-group">
+                    <label>First Name</label>
+                    <input id="editFirstName" required>
+                </div>
+
+                <div class="form-group">
+                    <label>Last Name</label>
+                    <input id="editLastName" required>
+                </div>
+
+                <div class="form-group">
+                    <label>Email Address</label>
+                    <input id="editEmail" type="email" required>
+                </div>
+
+                <div class="form-group">
+                    <label>Date of Birth</label>
+                    <input id="editDob" type="date" required>
+                </div>
+
+                <div class="form-group">
+                    <label>ID Type</label>
+                    <input id="editIdType" required>
+                </div>
+
+                <div class="form-group">
+                    <label>Address</label>
+                    <input id="editAddress" required>
+                </div>
+
+                <div class="form-group">
+                    <label>City</label>
+                    <input id="editCity" required>
+                </div>
+
+                <div class="form-group">
+                    <label>PIN Code</label>
+                    <input id="editPincode" maxlength="6"
+                           pattern="[0-9]{6}" required>
+                </div>
+
+                <div class="form-group">
+                    <label>State</label>
+                    <input id="editState" required>
+                </div>
+
+            </div>
+
+            <div id="editMessage"></div>
+
+            <div class="form-actions">
+                <button type="button" onclick="closeEditModal()">
+                    Cancel
+                </button>
+
+                <button type="submit" id="saveButton">
+                    Save Changes
+                </button>
+            </div>
+        </form>
+    </div>
 </div>
 
 <script>
-async function loadCustomers() {
+let customerRecords = [];
 
+async function apiRequest(url, options = {}) {
+    const method = (options.method || "GET").toUpperCase();
+    const headers = { ...(options.headers || {}) };
+
+    if (!["GET", "HEAD", "OPTIONS"].includes(method)) {
+        const csrfResponse = await fetch("/api/csrf", {
+            credentials: "same-origin"
+        });
+
+        if (!csrfResponse.ok) {
+            throw new Error("Unable to get security token. Please login again.");
+        }
+
+        const csrf = await csrfResponse.json();
+        headers["Content-Type"] = "application/json";
+        headers[csrf.headerName] = csrf.token;
+    }
+
+    const response = await fetch(url, {
+        ...options,
+        method,
+        headers,
+        credentials: "same-origin"
+    });
+
+    const text = await response.text();
+    let data = null;
+
+    if (text) {
+        try {
+            data = JSON.parse(text);
+        } catch {
+            data = text;
+        }
+    }
+
+    if (!response.ok) {
+        const errorMessage =
+            data && typeof data === "object"
+                ? data.message || data.error
+                : data;
+
+        throw new Error(errorMessage || `Request failed (${response.status})`);
+    }
+
+    return data;
+}
+
+async function loadCustomers() {
     const message = document.getElementById("message");
     const table = document.getElementById("customerTable");
 
@@ -144,39 +335,29 @@ async function loadCustomers() {
     table.replaceChildren();
 
     try {
+        const customers = await apiRequest("/api/customers");
 
-        const response = await fetch("/api/customers", {
-            method: "GET",
-            credentials: "same-origin"
-        });
-
-        if (!response.ok) {
-            throw new Error(
-                "Unable to load customers. Please login again."
-            );
+        if (!Array.isArray(customers)) {
+            throw new Error("Invalid customer response.");
         }
 
-        const customers = await response.json();
+        customerRecords = customers;
 
-        if (!Array.isArray(customers) || customers.length === 0) {
-
+        if (customers.length === 0) {
             message.textContent = "No customers found.";
 
             const row = document.createElement("tr");
             const cell = document.createElement("td");
-
-            cell.colSpan = 15;
+            cell.colSpan = 16;
             cell.className = "empty";
             cell.textContent = "No customer records available.";
 
             row.appendChild(cell);
             table.appendChild(row);
-
             return;
         }
 
-        customers.forEach(customer => {
-
+        customers.forEach((customer, index) => {
             const row = document.createElement("tr");
 
             const values = [
@@ -198,30 +379,165 @@ async function loadCustomers() {
             ];
 
             values.forEach(value => {
-
                 const cell = document.createElement("td");
-
                 cell.textContent =
                     value !== null && value !== undefined && value !== ""
                         ? value
                         : "-";
-
                 row.appendChild(cell);
             });
+
+            const actionCell = document.createElement("td");
+
+            const editButton = document.createElement("button");
+            editButton.textContent = "Edit";
+            editButton.className = "edit-btn";
+            editButton.addEventListener("click", () => openEditModal(index));
+
+            const deleteButton = document.createElement("button");
+            deleteButton.textContent = "Delete";
+            deleteButton.className = "delete-btn";
+            deleteButton.addEventListener("click", () => deleteCustomer(index));
+
+            actionCell.append(editButton, deleteButton);
+            row.appendChild(actionCell);
 
             table.appendChild(row);
         });
 
-        message.textContent =
-            "Total Customers: " + customers.length;
+        message.textContent = "Total Customers: " + customers.length;
 
     } catch (error) {
-
-        message.textContent =
-            error.message || "Something went wrong while loading customers.";
-
+        message.textContent = error.message;
     }
 }
+
+function openEditModal(index) {
+    const customer = customerRecords[index];
+
+    if (!customer) return;
+
+    document.getElementById("editUniqueId").value =
+        customer.uniqueIdNumber || "";
+
+    document.getElementById("editSimId").value =
+        customer.simId ?? "";
+
+    document.getElementById("editFirstName").value =
+        customer.firstName || "";
+
+    document.getElementById("editLastName").value =
+        customer.lastName || "";
+
+    document.getElementById("editEmail").value =
+        customer.emailAddress || "";
+
+    document.getElementById("editDob").value =
+        customer.dateOfBirth || "";
+
+    document.getElementById("editIdType").value =
+        customer.idType || "";
+
+    document.getElementById("editAddress").value =
+        customer.address || "";
+
+    document.getElementById("editCity").value =
+        customer.city || "";
+
+    document.getElementById("editPincode").value =
+        customer.pincode || "";
+
+    document.getElementById("editState").value =
+        customer.addressState || customer.state || "";
+
+    document.getElementById("editMessage").textContent = "";
+    document.getElementById("editModal").style.display = "block";
+}
+
+function closeEditModal() {
+    document.getElementById("editModal").style.display = "none";
+}
+
+document.getElementById("editForm").addEventListener("submit", async function(event) {
+    event.preventDefault();
+
+    const uniqueId = document.getElementById("editUniqueId").value;
+    const message = document.getElementById("editMessage");
+    const saveButton = document.getElementById("saveButton");
+
+    const payload = {
+        uniqueIdNumber: uniqueId,
+        simId: Number(document.getElementById("editSimId").value),
+        firstName: document.getElementById("editFirstName").value.trim(),
+        lastName: document.getElementById("editLastName").value.trim(),
+        emailAddress: document.getElementById("editEmail").value.trim(),
+        dateOfBirth: document.getElementById("editDob").value,
+        idType: document.getElementById("editIdType").value.trim(),
+        address: document.getElementById("editAddress").value.trim(),
+        city: document.getElementById("editCity").value.trim(),
+        pincode: document.getElementById("editPincode").value.trim(),
+        state: document.getElementById("editState").value.trim()
+    };
+
+    try {
+        saveButton.disabled = true;
+        saveButton.textContent = "Saving...";
+        message.textContent = "Updating customer...";
+
+        await apiRequest(
+            "/api/customers/" + encodeURIComponent(uniqueId),
+            {
+                method: "PUT",
+                body: JSON.stringify(payload)
+            }
+        );
+
+        closeEditModal();
+        await loadCustomers();
+
+    } catch (error) {
+        message.textContent = error.message;
+    } finally {
+        saveButton.disabled = false;
+        saveButton.textContent = "Save Changes";
+    }
+});
+
+async function deleteCustomer(index) {
+    const customer = customerRecords[index];
+
+    if (!customer) return;
+
+    const confirmed = confirm(
+        "Are you sure you want to delete " +
+        customer.firstName + " " + customer.lastName +
+        "?\n\nThis action cannot be undone."
+    );
+
+    if (!confirmed) return;
+
+    const message = document.getElementById("message");
+
+    try {
+        message.textContent = "Deleting customer...";
+
+        await apiRequest(
+            "/api/customers/" + encodeURIComponent(customer.uniqueIdNumber),
+            { method: "DELETE" }
+        );
+
+        await loadCustomers();
+
+    } catch (error) {
+        message.textContent = error.message;
+    }
+}
+
+window.addEventListener("click", function(event) {
+    if (event.target === document.getElementById("editModal")) {
+        closeEditModal();
+    }
+});
 
 loadCustomers();
 </script>
