@@ -8,6 +8,7 @@ import com.sim.portal.exception.SimPortalException;
 import com.sim.portal.repository.CustomerRepository;
 import com.sim.portal.repository.SimDetailsRepository;
 import com.sim.portal.service.CustomerService;
+import com.sim.portal.service.AdminCustomerService;
 
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
@@ -24,15 +25,18 @@ import org.springframework.web.bind.annotation.*;
 public class CustomerController {
 
     private final CustomerService customerService;
+    private final AdminCustomerService adminCustomerService;
     private final CustomerRepository customerRepository;
     private final SimDetailsRepository simDetailsRepository;
 
     public CustomerController(
             CustomerService customerService,
+            AdminCustomerService adminCustomerService,
             CustomerRepository customerRepository,
             SimDetailsRepository simDetailsRepository) {
 
         this.customerService = customerService;
+        this.adminCustomerService = adminCustomerService;
         this.customerRepository = customerRepository;
         this.simDetailsRepository = simDetailsRepository;
     }
@@ -146,7 +150,7 @@ public class CustomerController {
         return ResponseEntity.ok(result);
     }
 
-    // Create customer
+    // Existing customer creation endpoint
     @PostMapping
     public ResponseEntity<Customer> createCustomer(
             @Valid @RequestBody Customer customer) {
@@ -155,7 +159,43 @@ public class CustomerController {
                 .body(customerService.createCustomer(customer));
     }
 
-    // Get all customers with address details
+    // ADMIN: ADD CUSTOMER
+    @PostMapping("/admin")
+    public ResponseEntity<Customer> addAdminCustomer(
+            @Valid @RequestBody CreateCustomerRequest request) {
+
+        Customer customer =
+                adminCustomerService.createCustomer(request);
+
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(customer);
+    }
+
+    // ADMIN: UPDATE CUSTOMER
+    @PutMapping("/{uniqueId}")
+    public ResponseEntity<Customer> updateAdminCustomer(
+            @PathVariable String uniqueId,
+            @Valid @RequestBody CreateCustomerRequest request) {
+
+        return ResponseEntity.ok(
+                adminCustomerService.updateCustomer(
+                        uniqueId,
+                        request));
+    }
+
+    // ADMIN: DELETE CUSTOMER
+    @DeleteMapping("/{uniqueId}")
+    public ResponseEntity<MessageResponse> deleteAdminCustomer(
+            @PathVariable String uniqueId) {
+
+        adminCustomerService.deleteCustomer(uniqueId);
+
+        return ResponseEntity.ok(
+                new MessageResponse(
+                        "Customer deleted successfully"));
+    }
+
+    // ADMIN: GET ALL CUSTOMERS
     @GetMapping
     public ResponseEntity<List<CustomerSimResponse>> getAllCustomers() {
 
